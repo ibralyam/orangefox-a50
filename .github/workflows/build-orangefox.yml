@@ -42,10 +42,12 @@ jobs:
           sudo docker image prune --all --force || true
           sudo swapoff -a || true
           sudo rm -f /mnt/swapfile
-          sudo fallocate -l 16G /mnt/swapfile
+          sudo fallocate -l 8G /mnt/swapfile
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
+          sudo rm -rf /usr/local/share/boost /opt/az /usr/local/graalvm /usr/lib/jvm /root/.cache >/dev/null 2>&1 || true
+          sudo apt-get -qq clean >/dev/null 2>&1 || true
           df -h / /mnt
           free -h
 
