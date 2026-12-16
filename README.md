@@ -40,12 +40,11 @@ The kernel is not kept. R11.1_2 has 4.14.200. This build uses 4.14.194, the same
 
 Tested:
 - The flasher applet self tests on x86 (19 pass).
-- The check and pack script on a fake output folder.
+- The CI build. Both zips build and pass the checks: version `R12.0`, the kernel string, `lpdump`, `lptools`, the rc lines, the fstab files, and the 64 MB limit.
+- Branch `12.1` gives R12.0.
 
 Not tested:
-- The CI build itself. It has not run yet.
-- That the `12.1` branch gives R12.0. The CI fails if no `R12.` string is in the recovery.
-- That every R11.1_2 build variable still works in R12.0.
+- Build variables that R12.0 may silently ignore. Obsolete ones fail the build, and the CI renames them.
 - Booting either zip on a phone.
 - Mounting a super layout on the `system` partition.
 

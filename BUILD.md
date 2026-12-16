@@ -25,3 +25,12 @@ Step 7 may fail. The first zip is already uploaded by then.
 - `kernel ... not found`: the kernel file was not picked up. Check `prebuilt/`.
 - `image is bigger`: the image is over 64 MB.
 - `not in ramdisk: lpdump`: only a warning. OrangeFox may name or place it differently.
+
+## Runner notes
+
+- `/mnt` is on the same disk as `/`. Do not count it as extra space.
+- The workflow removes big preinstalled tools first (about 57 GB free). A swap file made before the sync used up the disk and the sync died with `No space left on device`.
+- The swap file is made after the sync. Without it, soong was killed near 99%.
+- The default zip is 64.7 MB. The limit is 67.1 MB.
+- Obsolete OrangeFox variables stop the build with an error. `ci/fox-vars.sh` renames them from the lines in `orangefox.mk`.
+- A full run takes about 80 minutes.
