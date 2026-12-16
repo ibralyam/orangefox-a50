@@ -7,7 +7,7 @@ A GitHub Actions workflow builds it from the OrangeFox sources. It starts from t
 
 | | `OrangeFox_A50_<version>.zip` | `OrangeFox_A50_<version>_erofs.zip` |
 | --- | --- | --- |
-| Kernel | Linux 4.14.200 Mint | Linux 4.14.357 |
+| Kernel | Linux 4.14.194 Mint | Linux 4.14.357 |
 | Samsung crypto (FMP) | yes | no |
 | EROFS | no | yes |
 | f2fs compression | no | yes |
@@ -23,7 +23,8 @@ The kernel rows come from the kernel config stored inside each image.
 
 ## What is kept from R11.1_2
 
-- The kernel and dtbo of R11.1_2 (first zip).
+The kernel is not kept. R11.1_2 has 4.14.200. This build uses 4.14.194, the same as the TWRP zip.
+
 - The boot cmdline: `androidboot.hardware=exynos9610 androidboot.selinux=permissive`.
 - The build variables: advanced security, bash, nano, LZMA ramdisk, Magisk boot tools, OTA resource decrypt, no treble check, screen height 2340, status bar indent 48.
 - The `/system_root` mount point.
@@ -53,12 +54,11 @@ Not tested:
 ```
 .github/workflows/build-orangefox.yml   the build
 ci/dynamic-parts.sh                     dynamic partitions, lpsel, fstab and flags
-ci/variant-default.sh                   kernel 4.14.200 and its dtbo
 ci/variant-erofs.sh                     kernel 4.14.357 and f2fs options
 ci/fox-vars.sh                          OrangeFox build variables
 ci/check-and-pack.sh                    checks, names, tar for Odin
 flasher/twrp_flasher.c                  the applet (xzcat, unxz, busybox, lpsel)
 patches/0001-twrp-a50.patch             device tree patch
-prebuilt/                               kernels and dtbo files
+prebuilt/erofs/                         kernel 4.14.357, dtbo, usb rc
 tests/run_tests.sh                      self tests
 ```

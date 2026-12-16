@@ -53,13 +53,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            git curl zip unzip xz-utils file python3 liblzma-dev \
-            gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+            git curl zip unzip xz-utils file python3 liblzma-dev
           git config --global user.name "ci"
           git config --global user.email "ci@users.noreply.github.com"
           git clone --depth 1 https://gitlab.com/OrangeFox/misc/scripts "$RUNNER_TEMP/fox-scripts"
           cd "$RUNNER_TEMP/fox-scripts"
           sudo bash setup/android_build_env.sh
+
+      - name: Cross compiler for the applet
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          aarch64-linux-gnu-gcc --version | head -1
 
       - name: Self tests (x86 host)
         run: |
@@ -115,7 +119,6 @@ jobs:
           test -f "$TF"
           printf '\n/system_root ext4 /dev/block/platform/13520000.ufs/by-name/system flags=display="System";backup=1;wipeingui\n' >> "$TF"
           bash "$GITHUB_WORKSPACE/ci/dynamic-parts.sh" "$DEVICE_DIR"
-          bash "$GITHUB_WORKSPACE/ci/variant-default.sh" "$DEVICE_DIR"
           bash "$GITHUB_WORKSPACE/ci/fox-vars.sh" "$DEVICE_DIR"
           git -C "$DEVICE_DIR" status --short
 
@@ -124,7 +127,7 @@ jobs:
           cd "$FOX_DIR"
           grep -rhoE 'FOX_VERSION[^#]{0,40}|R1[0-9]\.[0-9]+(_[0-9]+)?' vendor/recovery 2>/dev/null | sort | uniq -c | sort -rn | head -10 || true
 
-      - name: Build OrangeFox (kernel 4.14.200)
+      - name: Build OrangeFox (kernel 4.14.194)
         run: |
           cd "$FOX_DIR"
           export LC_ALL=C
@@ -142,11 +145,11 @@ jobs:
           fi
           ls -l "out/target/product/$DEVICE_NAME" | head -30
 
-      - name: Check and pack (kernel 4.14.200)
+      - name: Check and pack (kernel 4.14.194)
         run: |
-          bash ci/check-and-pack.sh "$FOX_DIR/out/target/product/$DEVICE_NAME" "$GITHUB_WORKSPACE/dist-default" "" 4.14.200
+          bash ci/check-and-pack.sh "$FOX_DIR/out/target/product/$DEVICE_NAME" "$GITHUB_WORKSPACE/dist-default" "" 4.14.194
 
-      - name: Upload (kernel 4.14.200)
+      - name: Upload (kernel 4.14.194)
         uses: actions/upload-artifact@v4
         with:
           name: orangefox-a50

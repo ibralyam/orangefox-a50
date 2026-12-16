@@ -10,9 +10,9 @@ Each artifact has a zip, an img, a tar for Odin (it holds `recovery.img`) and `S
 ## What the workflow does
 
 1. Runs the 19 self tests.
-2. Builds a static arm64 applet.
+2. Builds a static arm64 applet. The cross compiler is installed after the OrangeFox setup script, because that script removes it.
 3. Syncs OrangeFox with `orangefox_sync.sh --branch <branch>`.
-4. Clones the device tree. Applies the patch, `dynamic-parts.sh`, `variant-default.sh` and `fox-vars.sh`.
+4. Clones the device tree. Applies the patch, `dynamic-parts.sh`, and `fox-vars.sh`.
 5. Builds with `lunch twrp_a50-eng`, then `mka adbd recoveryimage`.
 6. Checks and packs the first zip.
 7. Runs `variant-erofs.sh`, rebuilds, checks and packs the erofs zip.
