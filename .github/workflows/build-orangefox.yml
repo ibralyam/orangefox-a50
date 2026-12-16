@@ -106,23 +106,9 @@ jobs:
           cd "$HOME/OrangeFox"
           git clone --depth 1 https://gitlab.com/OrangeFox/sync.git
           cd sync
-          mkdir -p /tmp/repo-bin
-          cat <<"EOF" > /tmp/repo-bin/repo
-          #!/usr/bin/env bash
-          args=()
-          for a in "$@"; do
-            case "$a" in
-              --depth=*|--no-clone-bundle|--no-tags) ;;
-              *) args+=( "$a" ) ;;
-            esac
-          done
-          if [ "${args[0]:-}" = "sync" ]; then
-            exec /usr/bin/repo sync -c --no-clone-bundle --no-tags --depth=1 "${args[@]:1}"
-          fi
-          exec /usr/bin/repo "${args[@]}"
-          EOF
-          chmod +x /tmp/repo-bin/repo
-          PATH=/tmp/repo-bin:$PATH ./orangefox_sync.sh --branch "$B" --path "$HOME/OrangeFox/fox_$B" && rm -rf "$HOME/OrangeFox/fox_$B/.repo"
+          ./orangefox_sync.sh --branch "$B" --path "$HOME/OrangeFox/fox_$B"
+          ls -la "$HOME/OrangeFox/fox_$B"
+          test -f "$HOME/OrangeFox/fox_$B/build/envsetup.sh"
           rm -rf "$HOME/OrangeFox/fox_$B/.repo"
           echo "FOX_DIR=$HOME/OrangeFox/fox_$B" >> "$GITHUB_ENV"
           df -h /
