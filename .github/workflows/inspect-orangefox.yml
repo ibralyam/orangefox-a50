@@ -45,20 +45,10 @@ jobs:
           ./orangefox_sync.sh --branch "${{ inputs.fox_branch }}" --path "/mnt/fox/fox_${{ inputs.fox_branch }}"
           df -h /
 
-      - name: Installer banner and maintainer
+      - name: Splash xml
         run: |
-          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          U=vendor/recovery/installer/META-INF/com/google/android/update-binary
-          grep -n "ui_print\|OF_MAINTAINER\|FOX_BUILD\|ro.build.fox\|Unzip_Installer\|^Main\|^main" "$U" | cut -c1-200 | head -120 || true
-          echo ======= vendor.sh
-          sed -n 515,535p vendor/recovery/OrangeFox_vendor.sh || true
-          grep -n "update-binary\|installer" vendor/recovery/OrangeFox_vendor.sh | cut -c1-200 | head -40 || true
-          echo ======= data.cpp
-          grep -rn "of_maintainer\|OF_MAINTAINER_STR\|FOX_BUILD\b" bootable/recovery --include='*.cpp' --include='*.h' --include='*.xml' | cut -c1-200 | head -40 || true
-
-      - name: Splash and About
-        run: |
-          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          find bootable/recovery vendor/recovery \( -iname '*splash*' -o -iname '*logo*' \) 2>/dev/null | head -40 || true
-          grep -rn "of_maintainer" bootable/recovery/gui vendor/recovery 2>/dev/null | cut -c1-220 | head -40 || true
-          grep -rln "splash" bootable/recovery --include='*.xml' --include='*.cpp' 2>/dev/null | head -20 || true
+          cd "/mnt/fox/fox_${{ inputs.fox_branch }}/bootable/recovery/gui/theme/portrait_hdpi"
+          echo "=== splash.xml"; cat splash.xml
+          echo "=== images/Splash"; ls -la images/Splash | head -20
+          echo "=== settings.xml about"; sed -n 1120,1195p pages/settings.xml
+          echo "=== how splash is used"; grep -rn "splash" ../../gui.cpp ../../pages.cpp | cut -c1-200 | head -20
