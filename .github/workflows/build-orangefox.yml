@@ -115,6 +115,15 @@ jobs:
           echo "FOX_DIR=/mnt/fox/fox_$B" >> "$GITHUB_ENV"
           df -h / /mnt
 
+      - name: Add swap (the build ran out of memory at the end of soong)
+        run: |
+          sudo fallocate -l 10G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          df -h /
+          free -h
+
       - name: Device tree, patch, dynamic partitions, fox variables
         run: |
           cd "$FOX_DIR"
