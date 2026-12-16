@@ -45,27 +45,20 @@ jobs:
           ./orangefox_sync.sh --branch "${{ inputs.fox_branch }}" --path "/mnt/fox/fox_${{ inputs.fox_branch }}"
           df -h /
 
-      - name: Where the maintainer name is used
+      - name: Installer banner and maintainer
         run: |
           cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          grep -rn "OF_MAINTAINER\|MAINTAINER" bootable/recovery vendor/recovery --include='*.mk' --include='*.cpp' --include='*.h' --include='*.xml' --include='*.sh' --include='*.txt' 2>/dev/null | cut -c1-240 | head -80
+          U=vendor/recovery/installer/META-INF/com/google/android/update-binary
+          grep -n "ui_print\|OF_MAINTAINER\|FOX_BUILD\|ro.build.fox\|Unzip_Installer\|^Main\|^main" "$U" | cut -c1-200 | head -120 || true
+          echo ======= vendor.sh
+          sed -n 515,535p vendor/recovery/OrangeFox_vendor.sh || true
+          grep -n "update-binary\|installer" vendor/recovery/OrangeFox_vendor.sh | cut -c1-200 | head -40 || true
+          echo ======= data.cpp
+          grep -rn "of_maintainer\|OF_MAINTAINER_STR\|FOX_BUILD\b" bootable/recovery --include='*.cpp' --include='*.h' --include='*.xml' | cut -c1-200 | head -40 || true
 
-      - name: Installer files
+      - name: Splash and About
         run: |
           cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          find vendor/recovery -iname 'update-binary*' -o -iname 'updater-script' -o -iname '*installer*' | head -40
-          for f in $(find vendor/recovery -name 'update-binary' | head -3); do
-            echo "=================== $f"; wc -l "$f"; sed -n 1,140p "$f"
-          done
-
-      - name: Splash and logo
-        run: |
-          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          grep -rn -i "splash" bootable/recovery/orangefox.mk vendor/recovery/orangefox_build_vars.txt 2>/dev/null | cut -c1-240 | head -40
-          find bootable/recovery vendor/recovery -iname '*splash*' -o -iname '*logo*' | head -40
-
-      - name: About page
-        run: |
-          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
-          grep -rln "about" bootable/recovery/gui/theme 2>/dev/null | head
-          grep -rn -i "maintainer\|credit\|unofficial" bootable/recovery/gui/theme 2>/dev/null | cut -c1-240 | head -60
+          find bootable/recovery vendor/recovery \( -iname '*splash*' -o -iname '*logo*' \) 2>/dev/null | head -40 || true
+          grep -rn "of_maintainer" bootable/recovery/gui vendor/recovery 2>/dev/null | cut -c1-220 | head -40 || true
+          grep -rln "splash" bootable/recovery --include='*.xml' --include='*.cpp' 2>/dev/null | head -20 || true
