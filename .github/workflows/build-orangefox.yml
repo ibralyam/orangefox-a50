@@ -36,19 +36,19 @@ jobs:
       - name: Checkout files
         uses: actions/checkout@v4
 
-      - name: Free disk space and add swap
+      - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force || true
+          df -h /
           sudo swapoff -a || true
-          sudo rm -f /mnt/swapfile
-          sudo fallocate -l 8G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          sudo rm -rf /usr/local/share/boost /opt/az /usr/local/graalvm /usr/lib/jvm /root/.cache >/dev/null 2>&1 || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/microsoft /opt/google /opt/az /usr/lib/google-cloud-sdk /usr/lib/mono /usr/lib/jvm \
+            /usr/local/julia* /usr/share/miniconda /usr/local/aws-cli /usr/local/aws-sam-cli \
+            /usr/local/graalvm /usr/local/share/boost /usr/lib/firefox /root/.cache >/dev/null 2>&1 || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
           sudo apt-get -qq clean >/dev/null 2>&1 || true
-          df -h / /mnt
+          df -h /
           free -h
 
       - name: Build environment
