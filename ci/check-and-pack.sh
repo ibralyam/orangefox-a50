@@ -30,9 +30,13 @@ REC=$(find "$R" -type f -name recovery \( -path '*/sbin/*' -o -path '*/system/bi
 [ -n "$REC" ] || { echo "::error::recovery binary not found"; exit 1; }
 VER=$(grep -aoE 'R12\.[0-9]+(_[0-9]+)?' "$REC" | head -1 || true)
 if [ -n "$VER" ]; then echo "ok   OrangeFox version $VER"; else echo "::error::no R12.x string in the recovery binary"; FAIL=1; VER=unknown; fi
+if grep -aq 'Unofficial @ibralyam' "$REC"; then echo "ok   maintainer text in the recovery binary"; else echo "::warning::maintainer text not found in the recovery binary"; fi
 
 IMG=$(ls "$OUT"/OrangeFox*.img 2>/dev/null | head -1 || true)
 ZIP=$(ls "$OUT"/OrangeFox*.zip 2>/dev/null | head -1 || true)
+if [ -n "$ZIP" ]; then
+  if unzip -p "$ZIP" META-INF/com/google/android/update-binary 2>/dev/null | grep -aq 'Unofficial: @ibralyam'; then echo "ok   installer banner in the zip"; else echo "::warning::installer banner not found in the zip"; fi
+fi
 [ -n "$IMG" ] || { echo "::error::no OrangeFox image in $OUT"; FAIL=1; }
 if [ -n "$IMG" ]; then
   SZ=$(stat -c %s "$IMG")

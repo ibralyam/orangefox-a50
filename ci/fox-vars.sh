@@ -11,6 +11,7 @@ OUT="$D/vendorsetup.sh"
 
 export FOX_BUILD_DEVICE=a50
 export FOX_BUILD_TYPE=Stable
+export OF_MAINTAINER="Unofficial @ibralyam"
 export FOX_VARIANT=default
 export FOX_ADVANCED_SECURITY=1
 export FOX_REPLACE_BUSYBOX_PS=1
