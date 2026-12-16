@@ -1,0 +1,65 @@
+name: Inspect OrangeFox sources
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox branch"
+        required: true
+        default: "12.1"
+        type: choice
+        options:
+          - "12.1"
+          - "14.1"
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift >/dev/null 2>&1 || true
+          df -h /
+
+      - name: Sync OrangeFox sources
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends git curl python3 >/dev/null
+          git config --global user.name "ci"
+          git config --global user.email "ci@users.noreply.github.com"
+          sudo mkdir -p /mnt/fox
+          sudo chown "$(id -u):$(id -g)" /mnt/fox
+          cd /mnt/fox
+          git clone --depth 1 https://gitlab.com/OrangeFox/sync.git
+          cd sync
+          ./orangefox_sync.sh --branch "${{ inputs.fox_branch }}" --path "/mnt/fox/fox_${{ inputs.fox_branch }}"
+          df -h /
+
+      - name: Where the maintainer name is used
+        run: |
+          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
+          grep -rn "OF_MAINTAINER\|MAINTAINER" bootable/recovery vendor/recovery --include='*.mk' --include='*.cpp' --include='*.h' --include='*.xml' --include='*.sh' --include='*.txt' 2>/dev/null | cut -c1-240 | head -80
+
+      - name: Installer files
+        run: |
+          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
+          find vendor/recovery -iname 'update-binary*' -o -iname 'updater-script' -o -iname '*installer*' | head -40
+          for f in $(find vendor/recovery -name 'update-binary' | head -3); do
+            echo "=================== $f"; wc -l "$f"; sed -n 1,140p "$f"
+          done
+
+      - name: Splash and logo
+        run: |
+          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
+          grep -rn -i "splash" bootable/recovery/orangefox.mk vendor/recovery/orangefox_build_vars.txt 2>/dev/null | cut -c1-240 | head -40
+          find bootable/recovery vendor/recovery -iname '*splash*' -o -iname '*logo*' | head -40
+
+      - name: About page
+        run: |
+          cd "/mnt/fox/fox_${{ inputs.fox_branch }}"
+          grep -rln "about" bootable/recovery/gui/theme 2>/dev/null | head
+          grep -rn -i "maintainer\|credit\|unofficial" bootable/recovery/gui/theme 2>/dev/null | cut -c1-240 | head -60
