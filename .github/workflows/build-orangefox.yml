@@ -106,7 +106,9 @@ jobs:
           cd "$HOME/OrangeFox"
           git clone --depth 1 https://gitlab.com/OrangeFox/sync.git
           cd sync
+          sed -i "s/repo init /repo init --depth=1 /g; s/repo sync /repo sync -c --no-clone-bundle --no-tags --depth=1 /g" orangefox_sync.sh
           ./orangefox_sync.sh --branch "$B" --path "$HOME/OrangeFox/fox_$B"
+          rm -rf "$HOME/OrangeFox/fox_$B/.repo"
           echo "FOX_DIR=$HOME/OrangeFox/fox_$B" >> "$GITHUB_ENV"
           df -h /
 
