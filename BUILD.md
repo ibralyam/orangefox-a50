@@ -2,7 +2,7 @@
 
 1. Fork the repo.
 2. Open Actions. Pick "Build OrangeFox for Galaxy A50".
-3. Run the workflow. The branch is `12.1` by default. `14.1` needs about 85 GB of disk and is not tested.
+3. Run the workflow. The branch is `12.1` by default. `14.1` is for device trees written for Android 14. It is not tested with this tree.
 4. Download `orangefox-a50` and `orangefox-a50-erofs` when it ends.
 
 Each artifact has a zip, an img, a tar for Odin (it holds `recovery.img`) and `SHA256SUMS.txt`.
