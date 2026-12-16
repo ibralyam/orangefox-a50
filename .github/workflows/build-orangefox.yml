@@ -102,16 +102,18 @@ jobs:
       - name: Sync OrangeFox sources
         run: |
           B="${{ inputs.fox_branch }}"
-          mkdir -p "$HOME/OrangeFox"
-          cd "$HOME/OrangeFox"
+          sudo mkdir -p /mnt/fox
+          sudo chown "$(id -u):$(id -g)" /mnt/fox
+          df -h / /mnt
+          cd /mnt/fox
           git clone --depth 1 https://gitlab.com/OrangeFox/sync.git
           cd sync
-          ./orangefox_sync.sh --branch "$B" --path "$HOME/OrangeFox/fox_$B"
-          ls -la "$HOME/OrangeFox/fox_$B"
-          test -f "$HOME/OrangeFox/fox_$B/build/envsetup.sh"
-          rm -rf "$HOME/OrangeFox/fox_$B/.repo"
-          echo "FOX_DIR=$HOME/OrangeFox/fox_$B" >> "$GITHUB_ENV"
-          df -h /
+          ./orangefox_sync.sh --branch "$B" --path "/mnt/fox/fox_$B"
+          ls -la "/mnt/fox/fox_$B"
+          test -f "/mnt/fox/fox_$B/build/envsetup.sh"
+          rm -rf "/mnt/fox/fox_$B/.repo"
+          echo "FOX_DIR=/mnt/fox/fox_$B" >> "$GITHUB_ENV"
+          df -h / /mnt
 
       - name: Device tree, patch, dynamic partitions, fox variables
         run: |
