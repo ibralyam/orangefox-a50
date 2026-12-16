@@ -1,0 +1,189 @@
+name: Build OrangeFox for Galaxy A50
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox branch"
+        required: true
+        default: "12.1"
+        type: choice
+        options:
+          - "12.1"
+          - "14.1"
+      xz_sha256:
+        description: "SHA256 of xz-5.4.5.tar.xz (optional, empty = print only)"
+        required: false
+        default: ""
+
+env:
+  DEVICE_URL: https://github.com/PeterKnecht93/android_device_samsung_a50
+  DEVICE_BRANCH: twrp-12.1
+  DEVICE_DIR: device/samsung/a50
+  DEVICE_NAME: a50
+  XZ_VER: 5.4.5
+  MAX_RAW: "67108864"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+
+    steps:
+      - name: Checkout files
+        uses: actions/checkout@v4
+
+      - name: Free disk space and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          df -h / /mnt
+          free -h
+
+      - name: Build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git curl zip unzip xz-utils file python3 liblzma-dev \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          git config --global user.name "ci"
+          git config --global user.email "ci@users.noreply.github.com"
+          git clone --depth 1 https://gitlab.com/OrangeFox/misc/scripts "$RUNNER_TEMP/fox-scripts"
+          cd "$RUNNER_TEMP/fox-scripts"
+          sudo bash setup/android_build_env.sh
+
+      - name: Self tests (x86 host)
+        run: |
+          bash tests/run_tests.sh
+
+      - name: Build static liblzma for arm64
+        env:
+          XZ_SHA: ${{ inputs.xz_sha256 }}
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o xz.tar.xz "https://github.com/tukaani-project/xz/releases/download/v${XZ_VER}/xz-${XZ_VER}.tar.xz"
+          sha256sum xz.tar.xz
+          if [ -n "$XZ_SHA" ]; then
+            echo "$XZ_SHA  xz.tar.xz" | sha256sum -c -
+          fi
+          tar xf xz.tar.xz
+          cd "xz-${XZ_VER}"
+          ./configure --host=aarch64-linux-gnu --prefix="$RUNNER_TEMP/xz-arm64" \
+            --disable-shared --enable-static --disable-xz --disable-xzdec \
+            --disable-lzmadec --disable-lzmainfo --disable-scripts --disable-doc \
+            --disable-nls --disable-threads CFLAGS="-O2"
+          make -j"$(nproc)"
+          make install
+
+      - name: Build applet (xzcat, unxz, busybox, lpsel)
+        run: |
+          aarch64-linux-gnu-gcc -static -O2 -s -fvisibility=hidden -Wall -Wextra \
+            -I"$RUNNER_TEMP/xz-arm64/include" \
+            -o "$RUNNER_TEMP/twrp_applet" \
+            flasher/twrp_flasher.c "$RUNNER_TEMP/xz-arm64/lib/liblzma.a"
+          file "$RUNNER_TEMP/twrp_applet" | grep -q "ARM aarch64"
+          file "$RUNNER_TEMP/twrp_applet" | grep -q "statically linked"
+
+      - name: Sync OrangeFox sources
+        run: |
+          B="${{ inputs.fox_branch }}"
+          mkdir -p "$HOME/OrangeFox"
+          cd "$HOME/OrangeFox"
+          git clone --depth 1 https://gitlab.com/OrangeFox/sync.git
+          cd sync
+          ./orangefox_sync.sh --branch "$B" --path "$HOME/OrangeFox/fox_$B"
+          echo "FOX_DIR=$HOME/OrangeFox/fox_$B" >> "$GITHUB_ENV"
+          df -h /
+
+      - name: Device tree, patch, dynamic partitions, fox variables
+        run: |
+          cd "$FOX_DIR"
+          git clone --depth 1 -b "$DEVICE_BRANCH" "$DEVICE_URL" "$DEVICE_DIR"
+          git -C "$DEVICE_DIR" apply --check "$GITHUB_WORKSPACE/patches/0001-twrp-a50.patch"
+          git -C "$DEVICE_DIR" apply "$GITHUB_WORKSPACE/patches/0001-twrp-a50.patch"
+          install -D -m 755 "$RUNNER_TEMP/twrp_applet" "$DEVICE_DIR/recovery/root/system/bin/twrp_applet"
+          TF="$DEVICE_DIR/recovery/root/system/etc/twrp.flags"
+          test -f "$TF"
+          printf '\n/system_root ext4 /dev/block/platform/13520000.ufs/by-name/system flags=display="System";backup=1;wipeingui\n' >> "$TF"
+          bash "$GITHUB_WORKSPACE/ci/dynamic-parts.sh" "$DEVICE_DIR"
+          bash "$GITHUB_WORKSPACE/ci/variant-default.sh" "$DEVICE_DIR"
+          bash "$GITHUB_WORKSPACE/ci/fox-vars.sh" "$DEVICE_DIR"
+          git -C "$DEVICE_DIR" status --short
+
+      - name: Show the OrangeFox version in the sources
+        run: |
+          cd "$FOX_DIR"
+          grep -rhoE 'FOX_VERSION[^#]{0,40}|R1[0-9]\.[0-9]+(_[0-9]+)?' vendor/recovery 2>/dev/null | sort | uniq -c | sort -rn | head -10 || true
+
+      - name: Build OrangeFox (kernel 4.14.200)
+        run: |
+          cd "$FOX_DIR"
+          export LC_ALL=C
+          export THIS_DEVICE="$DEVICE_NAME"
+          export FOX_BUILD_DEVICE="$DEVICE_NAME"
+          set +eu
+          source build/envsetup.sh
+          set -e
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export SOONG_ALLOW_MISSING_DEPENDENCIES=true
+          if [ "${{ inputs.fox_branch }}" = "12.1" ]; then
+            lunch "twrp_${DEVICE_NAME}-eng" && make clean && mka adbd recoveryimage
+          else
+            lunch "twrp_${DEVICE_NAME}-ap2a-eng" && make clean && mka recoveryimage
+          fi
+          ls -l "out/target/product/$DEVICE_NAME" | head -30
+
+      - name: Check and pack (kernel 4.14.200)
+        run: |
+          bash ci/check-and-pack.sh "$FOX_DIR/out/target/product/$DEVICE_NAME" "$GITHUB_WORKSPACE/dist-default" "" 4.14.200
+
+      - name: Upload (kernel 4.14.200)
+        uses: actions/upload-artifact@v4
+        with:
+          name: orangefox-a50
+          path: dist-default/*
+          if-no-files-found: error
+
+      - name: Build OrangeFox (kernel 4.14.357, erofs)
+        id: erofs
+        continue-on-error: true
+        run: |
+          cd "$FOX_DIR"
+          bash "$GITHUB_WORKSPACE/ci/variant-erofs.sh" "$DEVICE_DIR"
+          export LC_ALL=C
+          export THIS_DEVICE="$DEVICE_NAME"
+          export FOX_BUILD_DEVICE="$DEVICE_NAME"
+          set +eu
+          source build/envsetup.sh
+          set -e
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export SOONG_ALLOW_MISSING_DEPENDENCIES=true
+          OUT="out/target/product/$DEVICE_NAME"
+          rm -rf "$OUT/recovery" "$OUT"/ramdisk-recovery.* "$OUT/recovery.img" "$OUT"/OrangeFox*
+          if [ "${{ inputs.fox_branch }}" = "12.1" ]; then
+            lunch "twrp_${DEVICE_NAME}-eng" && mka adbd recoveryimage
+          else
+            lunch "twrp_${DEVICE_NAME}-ap2a-eng" && mka recoveryimage
+          fi
+
+      - name: Check and pack (kernel 4.14.357, erofs)
+        if: steps.erofs.outcome == 'success'
+        run: |
+          bash ci/check-and-pack.sh "$FOX_DIR/out/target/product/$DEVICE_NAME" "$GITHUB_WORKSPACE/dist-erofs" _erofs 4.14.357
+
+      - name: Upload (kernel 4.14.357, erofs)
+        if: steps.erofs.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: orangefox-a50-erofs
+          path: dist-erofs/*
+          if-no-files-found: error
