@@ -135,7 +135,7 @@ jobs:
           test -f "$TF"
           printf '\n/system_root ext4 /dev/block/platform/13520000.ufs/by-name/system flags=display="System";backup=1;wipeingui\n' >> "$TF"
           bash "$GITHUB_WORKSPACE/ci/dynamic-parts.sh" "$DEVICE_DIR"
-          bash "$GITHUB_WORKSPACE/ci/fox-vars.sh" "$DEVICE_DIR"
+          bash "$GITHUB_WORKSPACE/ci/fox-vars.sh" "$DEVICE_DIR" "$FOX_DIR"
           git -C "$DEVICE_DIR" status --short
 
       - name: Show the OrangeFox version in the sources
